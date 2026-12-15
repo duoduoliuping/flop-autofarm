@@ -1,0 +1,22 @@
+# dependencies
+node_modules/
+
+# secrets — never commit these
+keystore.json
+*.keystore.json
+.env
+.env.*
+!.env.example
+.flop-pw
+.flop-*
+
+# runtime state
+logs/
+*.log
+.farm.lock
+
+# editors / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
