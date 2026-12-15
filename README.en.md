@@ -5,7 +5,7 @@
 **An automation loop for the FLOP testnet: claim faucet FLOP → pick an offer → run an inference session → settle / refund → repeat.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-22%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#contributing)
 [![GitHub stars](https://img.shields.io/github/stars/duoduoliuping/flop-autofarm?style=social)](https://github.com/duoduoliuping/flop-autofarm/stargazers)
 
@@ -27,6 +27,8 @@ settle / refund expired channel → wait for the next window
 Safety features:
 
 - **Local signing** — your mnemonic / keystore never leaves your machine.
+- **Voucher status** — `probe` and `vouchers` read Agent Vouchers from FLOPScan.
+- **Local miner scoring** — tracks each miner's successes / failures; recent failing miners cool down and are avoided.
 - **Backoff** — honors `Retry-After` on HTTP 429.
 - **Fee guard** — skips spending when the fee multiplier is above a threshold (default 50x).
 - **Committed-channel guard** — stops retrying if a failed session still reduced the balance, so it does not burn fees on repeated attempts.
@@ -35,7 +37,7 @@ Safety features:
 
 ## Quick start
 
-Requirements: Node.js 20+ (the upstream `@flop-labs/cli` declares Node 22+; Node 22 is recommended) and an sr25519 keystore for the FLOP testnet.
+Requirements: Node.js 22+ and an sr25519 keystore for the FLOP testnet. To install Node.js, download the LTS installer from [nodejs.org](https://nodejs.org/), run it, reopen your terminal, and check `node -v` (must be v22 or newer).
 
 ```bash
 git clone https://github.com/duoduoliuping/flop-autofarm.git
@@ -63,6 +65,7 @@ Check everything, then run:
 
 ```bash
 npm run probe
+npm run vouchers
 npm run farm -- --dry-run
 
 npm run claim
@@ -77,6 +80,8 @@ npm run claim -- --async
 npm run refund
 npm run refund -- --watch
 npm run probe -- --json
+npm run vouchers -- --json
+npm run vouchers -- --address 5...
 ```
 
 ## Configuration
@@ -103,6 +108,8 @@ Environment variables override `.env` values, which override the defaults.
 | `MAX_TOKENS` | `128` | Max completion tokens |
 | `SESSION_TIMEOUT` | `540` | Session timeout in seconds |
 | `REFUND_BEFORE_SPEND` | `1` | Set to `0` to disable the pre-spend refund check |
+| `MINER_FAILURE_COOLDOWN` | `7200` | Seconds before a failed miner is eligible again (doubles on consecutive failures) |
+| `MINER_MAX_COOLDOWN` | `43200` | Maximum miner cooldown in seconds |
 | `PROMPT` | `Summarize Merkle proofs in two sentences.` | Prompt used for inference |
 
 ## Security
@@ -121,9 +128,10 @@ Environment variables override `.env` values, which override the defaults.
 | `fee multiplier ... skip spend` | Chain fees are high; wait for the next round |
 | `no affordable fresh offer` | No offer matches price/expiry/capacity; retry later |
 | `indexer HTTP 503` | Explorer indexer is temporarily down; `farm` logs it and continues, `refund` needs a retry |
+| `voucher query failed` / `explorer HTTP 503` | FLOPScan is temporarily unavailable; retry later. The farm loop is not blocked. |
 | `Keystore password missing` | Set `FLOP_PW` or create `.flop-pw` |
 | `@flop-labs/cli is not installed` | Run `npm install` in the repo root |
-| `EBADENGINE` warning | The upstream CLI declares Node 22+; use Node 22 if you hit runtime errors |
+| `EBADENGINE` warning | Upgrade to Node 22 or newer |
 
 ## Contributing
 

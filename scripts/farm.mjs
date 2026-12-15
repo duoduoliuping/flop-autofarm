@@ -12,6 +12,8 @@ import { claimFaucet, getLimits, pollReceipt } from '../lib/faucet.mjs';
 import { closeApi, getBalance, getFeeMultiplier } from '../lib/chain.mjs';
 import { pickOffers } from '../lib/offers.mjs';
 import { refundExpiredChannels } from '../lib/channels.mjs';
+import { getVouchers } from '../lib/vouchers.mjs';
+import { recordMinerFailure, recordMinerSuccess } from '../lib/miner-history.mjs';
 
 const require = createRequire(import.meta.url);
 const dryRun = process.argv.includes('--dry-run');
@@ -57,7 +59,10 @@ function resolveCli() {
 
 function runSession(offer, escrow) {
   return new Promise((resolve) => {
-    log(`ATTEMPT ${offer.name} escrow=${escrow.toFixed(3)} duration=${offer.duration}`);
+    log(
+      `ATTEMPT ${offer.name} escrow=${escrow.toFixed(3)} duration=${offer.duration}` +
+        ` minerScore=${Number.isFinite(offer.score) ? offer.score.toFixed(3) : 'n/a'}`,
+    );
     const args = [
       '--network',
       'testnet',
@@ -199,7 +204,14 @@ async function spendOnce() {
       const output = await runSession(offer, escrow);
 
       if (/settle_tx|"ok"\s*:\s*true/.test(output)) {
+        recordMinerSuccess(offer.miner);
         log(`SPENT ${escrow.toFixed(3)} FLOP on ${offer.name}`);
+        try {
+          const voucher = await getVouchers(address);
+          log(`vouchers ${voucher.total.toFixed(4)} (${voucher.mints} mints)`);
+        } catch (error) {
+          log(`voucher check unavailable: ${String(error?.message ?? error).slice(0, 120)}`);
+        }
         return true;
       }
 
@@ -211,6 +223,7 @@ async function spendOnce() {
         return false;
       }
 
+      recordMinerFailure(offer.miner, 'session did not settle');
       await sleep(farmSettings.offerMinGapMs);
     }
 

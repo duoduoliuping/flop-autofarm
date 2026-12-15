@@ -5,6 +5,7 @@ import { loadWallet } from '../lib/wallet.mjs';
 import { closeApi, getBalance, getFeeMultiplier, getTimeoutFee } from '../lib/chain.mjs';
 import { inspectOpenChannels } from '../lib/channels.mjs';
 import { getLimits } from '../lib/faucet.mjs';
+import { getVouchers } from '../lib/vouchers.mjs';
 
 const jsonMode = process.argv.includes('--json');
 const log = createLogger('probe');
@@ -17,6 +18,7 @@ const result = {
   feeMultiplier: null,
   faucet: null,
   openChannels: [],
+  vouchers: null,
 };
 
 try {
@@ -44,6 +46,17 @@ try {
   log(`channel error: ${String(error?.message ?? error).slice(0, 160)}`);
 }
 
+try {
+  const voucher = await getVouchers(address);
+  result.vouchers = {
+    total: voucher.total,
+    mints: voucher.mints,
+    streams: voucher.streams.length,
+  };
+} catch (error) {
+  log(`voucher error: ${String(error?.message ?? error).slice(0, 160)}`);
+}
+
 if (jsonMode) {
   console.log(JSON.stringify(result, null, 2));
 } else {
@@ -59,6 +72,9 @@ if (jsonMode) {
   );
   console.log(
     `faucet         : ${result.faucet ? `${result.faucet.status} (balance ${result.faucet.balanceFlop}, pending ${result.faucet.pendingGrants})` : 'unavailable'}`,
+  );
+  console.log(
+    `vouchers       : ${result.vouchers ? `${result.vouchers.total.toFixed(4)} (${result.vouchers.mints} mints, ${result.vouchers.streams} streams)` : 'unavailable'}`,
   );
   console.log(`open channels  : ${result.openChannels.length}`);
   for (const channel of result.openChannels) {

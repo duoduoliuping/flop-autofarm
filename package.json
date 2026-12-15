@@ -5,7 +5,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "claim": "node scripts/claim.mjs",
@@ -13,7 +13,8 @@
     "refund": "node scripts/refund.mjs",
     "probe": "node scripts/probe.mjs",
     "keygen": "node scripts/keygen.mjs",
-    "check": "node --check scripts/claim.mjs && node --check scripts/farm.mjs && node --check scripts/refund.mjs && node --check scripts/probe.mjs && node --check scripts/keygen.mjs"
+    "vouchers": "node scripts/vouchers.mjs",
+    "check": "node --check scripts/claim.mjs && node --check scripts/farm.mjs && node --check scripts/refund.mjs && node --check scripts/probe.mjs && node --check scripts/keygen.mjs && node --check scripts/vouchers.mjs"
   },
   "keywords": [
     "flop",
